@@ -17,13 +17,13 @@ const Recommended = ({ categoryId }) => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [categoryId]);
 
   return (
     <div className="recommended">
-      {apiData.map((item, index) => {
+      {apiData.map((item) => {
         return (
-          <Link to={`/video/${item.snippet.categoryId}/${item.id}`} key={index} className="side-video-list">
+          <Link to={`/video/${item.snippet.categoryId}/${item.id}`} key={item.id} className="side-video-list">
             <img src={item.snippet.thumbnails.medium.url} alt="" />
             <div className="video-info">
               <h4>{item.snippet.title}</h4>
