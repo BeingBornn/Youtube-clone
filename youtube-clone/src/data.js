@@ -1,4 +1,4 @@
-export const API_KEY = "AIzaSyDCZS8tdgUKPPhwv5YhPe4k0VZ4iXmGXV4";
+export const API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY || "";
 
 export const value_converter = (value) => {
   if (value >= 1000000) {
