@@ -22,7 +22,7 @@
     margin-bottom: 5px;
 }
 
-@media(max-widt:900px){
+@media(max-width:900px){
     .recommended{
         flex-basis: 100%;
     }
