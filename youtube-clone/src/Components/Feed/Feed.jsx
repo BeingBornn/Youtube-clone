@@ -7,13 +7,31 @@ import moment from "moment";
 
 const Feed = ({ category }) => {
   const [data, setData] = useState([]);
+  const [error, setError] = useState("");
 
   const fectchData = async () => {
     const videoList_url = `https://youtube.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails%2Cstatistics&chart=mostPopular&maxResults=50&regionCode=US&videoCategoryId=${category}&key=${API_KEY}`;
-    const response = await fetch(videoList_url);
-    const result = await response.json();
-    
-    setData(result.items);
+    setError("");
+
+    try {
+      const response = await fetch(videoList_url);
+
+      if (!response.ok) {
+        throw new Error(`YouTube API error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!Array.isArray(result.items)) {
+        throw new Error("Invalid video data received");
+      }
+
+      setData(result.items);
+    } catch (error) {
+      console.error("Failed to fetch videos:", error);
+      setData([]);
+      setError("Could not load videos. Please try again later.");
+    }
   };
 
   useEffect(() => {
@@ -22,6 +40,9 @@ const Feed = ({ category }) => {
 
   return (
     <div className="feed">
+
+      {error && <p role="alert">{error}</p>}
+      
       {data.map((item) => {
         return (
           <Link
