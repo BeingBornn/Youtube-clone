@@ -1,4 +1,3 @@
-
 import "./PlayVideo.css";
 
 import like from "../../assets/like.png";
@@ -18,11 +17,38 @@ const PlayVideo = () => {
   const [channelData, setChannelData] = useState(null);
   const [commentData, setCommentData] = useState([]);
 
-  const fetchVideoData = async () => {
+  const [videoError, setVideoError] = useState("");
+  const [channelError, setChannelError] = useState("");
+  const [commentError, setCommentError] = useState("");
+
+  const fetchVideoData = async (signal) => {
     const videoDetails_url = `https://youtube.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails%2Cstatistics&id=${videoId}&key=${API_KEY}`;
-    await fetch(videoDetails_url)
-      .then((response) => response.json())
-      .then((data) => setApiData(data.items[0]));
+    setVideoError("");
+
+    try {
+      const response = await fetch(videoDetails_url, { signal: signal });
+
+      if (!response.ok) {
+        throw new Error(`YouTube API error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!Array.isArray(result.items) || result.items.length === 0) {
+        throw new Error("Video not found");
+      }
+
+      if (signal.aborted) return;
+      setApiData(result.items[0]);
+    } catch (error) {
+      if (signal.aborted) return;
+
+      console.error("Failed to load video:", error);
+
+      setApiData(null);
+
+      setVideoError("Could not load video details.");
+    }
   };
 
   const fetchOtherData = async () => {
@@ -40,7 +66,11 @@ const PlayVideo = () => {
   };
 
   useEffect(() => {
-    fetchVideoData();
+    const controller = new AbortController();
+
+    fetchVideoData(controller.signal);
+
+    return () => controller.abort();
   }, [videoId]);
 
   useEffect(() => {
@@ -51,6 +81,8 @@ const PlayVideo = () => {
 
   return (
     <div className="play-video">
+      {videoError && <p role="alert">{videoError}</p>}
+
       <iframe
         title="YouTube video player"
         src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
