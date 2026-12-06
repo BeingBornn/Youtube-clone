@@ -51,13 +51,13 @@ const PlayVideo = () => {
     }
   };
 
-  const fetchOtherData = async () => {
+  const fetchOtherData = async (signal) => {
     // fetching Channel data
     const channelData_url = `https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2CcontentDetails%2Cstatistics&id=${apiData.snippet.channelId}&key=${API_KEY}`;
     setChannelError("");
 
     try {
-      const response = await fetch(channelData_url);
+      const response = await fetch(channelData_url, { signal: signal });
 
       if (!response.ok) {
         throw new Error(`YouTube API error: ${response.status}`);
@@ -69,8 +69,10 @@ const PlayVideo = () => {
         throw new Error("Channel not found");
       }
 
+      if (signal.aborted) return;
       setChannelData(result.items[0]);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Failed to load channel:", error);
 
       setChannelData(null);
@@ -83,7 +85,7 @@ const PlayVideo = () => {
     setCommentError("");
 
     try {
-      const response = await fetch(comment_url);
+      const response = await fetch(comment_url, { signal: signal });
 
       if (!response.ok) {
         throw new Error(`YouTube API error: ${response.status}`);
@@ -95,10 +97,14 @@ const PlayVideo = () => {
         throw new Error("Invalid comment data");
       }
 
+      if (signal.aborted) return;
       setCommentData(result.items);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Failed to load comments:", error);
+
       setCommentData([]);
+
       setCommentError("Could not load comments.");
     }
   };
@@ -112,10 +118,14 @@ const PlayVideo = () => {
   }, [videoId]);
 
   useEffect(() => {
-    if (apiData) {
-      fetchOtherData();
+    const controller = new AbortController();
+
+    if (apiData?.id === videoId) {
+      fetchOtherData(controller.signal);
     }
-  }, [apiData]);
+
+    return () => controller.abort();
+  }, [apiData, videoId]);
 
   return (
     <div className="play-video">
