@@ -54,9 +54,29 @@ const PlayVideo = () => {
   const fetchOtherData = async () => {
     // fetching Channel data
     const channelData_url = `https://youtube.googleapis.com/youtube/v3/channels?part=snippet%2CcontentDetails%2Cstatistics&id=${apiData.snippet.channelId}&key=${API_KEY}`;
-    await fetch(channelData_url)
-      .then((response) => response.json())
-      .then((data) => setChannelData(data.items[0]));
+    setChannelError("");
+
+    try {
+      const response = await fetch(channelData_url);
+
+      if (!response.ok) {
+        throw new Error(`YouTube API error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!Array.isArray(result.items) || result.items.length === 0) {
+        throw new Error("Channel not found");
+      }
+
+      setChannelData(result.items[0]);
+    } catch (error) {
+      console.error("Failed to load channel:", error);
+
+      setChannelData(null);
+
+      setChannelError("Could not load channel details.");
+    }
 
     // fetching Comment data
     const comment_url = `https://youtube.googleapis.com/youtube/v3/commentThreads?part=snippet%2Creplies&maxResults=100&order=relevance&videoId=${videoId}&key=${API_KEY}`;
@@ -114,6 +134,7 @@ const PlayVideo = () => {
       </div>
       <hr />
       <div className="publisher">
+        {channelError && <p role="alert">{channelError}</p>}
         <img
           src={channelData ? channelData.snippet.thumbnails.default.url : ""}
           alt=""
