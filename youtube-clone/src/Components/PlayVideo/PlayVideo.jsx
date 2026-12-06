@@ -174,8 +174,9 @@ const PlayVideo = () => {
         <h4>
           {apiData ? value_converter(apiData.statistics.commentCount) : ""}{" "}
           Comments
-          {commentError && <p role="alert">{commentError}</p>}
         </h4>
+
+        {commentError && <p role="alert">{commentError}</p>}
         {commentData.map((item) => {
           return (
             <div key={item.id} className="comment">
