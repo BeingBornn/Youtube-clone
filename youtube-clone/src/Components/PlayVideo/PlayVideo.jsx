@@ -80,9 +80,27 @@ const PlayVideo = () => {
 
     // fetching Comment data
     const comment_url = `https://youtube.googleapis.com/youtube/v3/commentThreads?part=snippet%2Creplies&maxResults=100&order=relevance&videoId=${videoId}&key=${API_KEY}`;
-    await fetch(comment_url)
-      .then((response) => response.json())
-      .then((data) => setCommentData(data.items));
+    setCommentError("");
+
+    try {
+      const response = await fetch(comment_url);
+
+      if (!response.ok) {
+        throw new Error(`YouTube API error: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!Array.isArray(result.items)) {
+        throw new Error("Invalid comment data");
+      }
+
+      setCommentData(result.items);
+    } catch (error) {
+      console.error("Failed to load comments:", error);
+      setCommentData([]);
+      setCommentError("Could not load comments.");
+    }
   };
 
   useEffect(() => {
@@ -156,10 +174,11 @@ const PlayVideo = () => {
         <h4>
           {apiData ? value_converter(apiData.statistics.commentCount) : ""}{" "}
           Comments
+          {commentError && <p role="alert">{commentError}</p>}
         </h4>
-        {commentData.map((item, index) => {
+        {commentData.map((item) => {
           return (
-            <div key={index} className="comment">
+            <div key={item.id} className="comment">
               <img
                 src={item.snippet.topLevelComment.snippet.authorProfileImageUrl}
                 alt=""
