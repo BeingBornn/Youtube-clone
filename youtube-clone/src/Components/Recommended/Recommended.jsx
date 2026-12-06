@@ -8,13 +8,13 @@ const Recommended = ({ categoryId }) => {
   const [apiData, setApiData] = useState([]);
   const [error, setError] = useState("");
 
-  const fetchData = async () => {
+  const fetchData = async (signal) => {
     const relatedVideo_url = `https://youtube.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails%2Cstatistics&chart=mostPopular&maxResults=50&regionCode=US&videoCategoryId=${categoryId}&key=${API_KEY}`;
 
     setError("");
 
     try {
-      const response = await fetch(relatedVideo_url);
+      const response = await fetch(relatedVideo_url, { signal: signal });
 
       if (!response.ok) {
         throw new Error(`YouTube API error: ${response.status}`);
@@ -26,16 +26,24 @@ const Recommended = ({ categoryId }) => {
         throw new Error("Invalid video data received");
       }
 
+      if (signal.aborted) return;
       setApiData(result.items);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Failed to fetch recommendations:", error);
+      
       setApiData([]);
+      
       setError("Could not load recommendations.");
     }
   };
 
   useEffect(() => {
-    fetchData();
+    const controller = new AbortController();
+    
+    fetchData(controller.signal);
+
+    return () => controller.abort();
   }, [categoryId]);
 
   return (
