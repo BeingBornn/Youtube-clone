@@ -9,12 +9,12 @@ const Feed = ({ category }) => {
   const [data, setData] = useState([]);
   const [error, setError] = useState("");
 
-  const fectchData = async () => {
+  const fectchData = async (signal) => {
     const videoList_url = `https://youtube.googleapis.com/youtube/v3/videos?part=snippet%2CcontentDetails%2Cstatistics&chart=mostPopular&maxResults=50&regionCode=US&videoCategoryId=${category}&key=${API_KEY}`;
     setError("");
 
     try {
-      const response = await fetch(videoList_url);
+      const response = await fetch(videoList_url, { signal: signal });
 
       if (!response.ok) {
         throw new Error(`YouTube API error: ${response.status}`);
@@ -26,8 +26,10 @@ const Feed = ({ category }) => {
         throw new Error("Invalid video data received");
       }
 
+      if (signal.aborted) return;
       setData(result.items);
     } catch (error) {
+      if (signal.aborted) return;
       console.error("Failed to fetch videos:", error);
       setData([]);
       setError("Could not load videos. Please try again later.");
@@ -35,14 +37,18 @@ const Feed = ({ category }) => {
   };
 
   useEffect(() => {
-    fectchData();
+    const controller = new AbortController();
+    
+    fectchData(controller.signal);
+    
+    return () => controller.abort();
   }, [category]);
 
   return (
     <div className="feed">
 
       {error && <p role="alert">{error}</p>}
-      
+
       {data.map((item) => {
         return (
           <Link
